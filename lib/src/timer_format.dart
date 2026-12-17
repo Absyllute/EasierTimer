@@ -47,12 +47,12 @@ class TimerFormat {
 
     if (containsHours) {
       hours = totalSeconds ~/ 3600;
-      totalSeconds % 3600;
+      totalSeconds %= 3600;
     }
 
     if (containsMinutes) {
       minutes = totalSeconds ~/ 60;
-      totalSeconds % 60;
+      totalSeconds %= 60;
     }
 
     String pad(int n) => n.toString().padLeft(2, '0');
