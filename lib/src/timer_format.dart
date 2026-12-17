@@ -1,0 +1,74 @@
+/// Example: 1 Hour, 30 Minutes, 9 Seconds
+/// paddedHours:paddedMinutes:unpaddedSeconds
+/// 01:30:9
+enum TimerPart {
+  paddedHours,
+  unpaddedHours,
+
+  paddedMinutes,
+  unpaddedMinutes,
+
+  paddedSeconds,
+  unpaddedSeconds,
+}
+
+class TimerFormat {
+  new({required this.timerParts, this.separator = ':'});
+
+  final List<TimerPart> timerParts;
+  final String separator;
+
+  static final TimerFormat hhmmss = TimerFormat(
+    timerParts: [.paddedHours, .paddedMinutes, .paddedSeconds],
+  );
+  static final TimerFormat mmss = TimerFormat(
+    timerParts: [.paddedMinutes, .paddedSeconds],
+  );
+
+  /// Takes a duration and brings back a String like "01:30:10"
+  /// toString can't be overridden with parameters, so we have to use toText instead...
+  String toText(Duration duration) {
+    int totalSeconds = duration.inSeconds;
+
+    final containsHours = timerParts.contains(TimerPart.paddedHours) || timerParts.contains(TimerPart.unpaddedHours);
+    final containsMinutes = timerParts.contains(TimerPart.paddedMinutes) || timerParts.contains(TimerPart.unpaddedMinutes);
+
+    int hours = 0;
+    int minutes = 0;
+    int seconds = totalSeconds;
+
+    if (containsHours) {
+      hours = totalSeconds ~/ 3600;
+      totalSeconds % 3600;
+    }
+
+    if (containsMinutes) {
+      minutes = totalSeconds ~/ 60;
+      totalSeconds % 60;
+    }
+
+    String pad(int n) => n.toString().padLeft(2, '0');
+
+    // im running out of variable names ngl
+    List<String> pieces = [];
+
+    for (final part in timerParts) {
+      switch (part) {
+        case .paddedHours:
+          pieces.add(pad(hours));
+        case .unpaddedHours:
+          pieces.add('$hours');
+        case .paddedMinutes:
+          pieces.add(pad(minutes));
+        case .unpaddedMinutes:
+          pieces.add('$minutes');
+        case .paddedSeconds:
+          pieces.add(pad(seconds));
+        case .unpaddedSeconds:
+          pieces.add('$seconds');
+      }
+    }
+    return pieces.join(separator);
+
+  }
+}
