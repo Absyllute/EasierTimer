@@ -1,6 +1,9 @@
+/// Padding determines whether the number has a 0 at the start
+/// if its single-digit
+///
 /// Example: 1 Hour, 30 Minutes, 9 Seconds
-/// paddedHours:paddedMinutes:unpaddedSeconds
-/// 01:30:9
+/// Using: unpaddedHours:paddedMinutes:paddedSeconds
+/// Would return: 1:30:09
 enum TimerPart {
   paddedHours,
   unpaddedHours,
@@ -18,9 +21,14 @@ class TimerFormat {
   final List<TimerPart> timerParts;
   final String separator;
 
-  static final TimerFormat hhmmss = TimerFormat(
-    timerParts: [.paddedHours, .paddedMinutes, .paddedSeconds],
+  /// Hours minutes and seconds.
+  /// With padding, using the default separator
+  static final TimerFormat hmmss = TimerFormat(
+    timerParts: [.unpaddedHours, .paddedMinutes, .paddedSeconds],
   );
+
+  /// Minutes and Seconds.
+  /// With padding, using the default separator
   static final TimerFormat mmss = TimerFormat(
     timerParts: [.paddedMinutes, .paddedSeconds],
   );
