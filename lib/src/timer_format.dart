@@ -36,7 +36,7 @@ class TimerFormat {
   /// Takes a duration and brings back a String like "01:30:10"
   /// toString can't be overridden with parameters, so we have to use toText instead...
   String toText(Duration duration) {
-    int totalSeconds = duration.inSeconds;
+    int totalSeconds = (duration.inMilliseconds + 999) ~/ 1000; // rounds UP to nearest second
 
     final containsHours = timerParts.contains(TimerPart.paddedHours) || timerParts.contains(TimerPart.unpaddedHours);
     final containsMinutes = timerParts.contains(TimerPart.paddedMinutes) || timerParts.contains(TimerPart.unpaddedMinutes);
