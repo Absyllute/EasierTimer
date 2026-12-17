@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:nativewrappers/_internal/vm/lib/ffi_allocation_patch.dart';
 
 import 'package:clock/clock.dart';
 import 'package:easy_timer/easy_timer.dart';
@@ -70,7 +69,7 @@ class EasyTimer {
   }
 
   void reset() {
-    _tickerTimer?.call();
+    _tickerTimer?.cancel();
     _stopwatch.stop();
     _stopwatch.reset();
     _lastTenthSec = null;
