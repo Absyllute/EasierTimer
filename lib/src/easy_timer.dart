@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:nativewrappers/_internal/vm/lib/ffi_allocation_patch.dart';
 
 import 'package:clock/clock.dart';
 import 'package:easy_timer/easy_timer.dart';
@@ -40,6 +41,48 @@ class EasyTimer {
   double get zeroToOneProgress {
     if (timerLength == .zero) return 1;
     return 1 - oneToZeroProgress; // 3000 IQ
+  }
+
+  // --- Real sht --- //
+  void start() {
+    if (_status.value != .idle) return;
+    _stopwatch.reset();
+    _stopwatch.start();
+    _status.value = .running;
+    _startTicking();
+    onStart?.call();
+    _tick(); // immediately tick. Matters if TimeLength is zero
+  }
+
+  void pause() {
+    if (_status.value != .running) return;
+    _stopwatch.stop();
+    _tickerTimer?.cancel();
+    _timeRemaining.value = _timeLeft();
+    _status.value = .paused;
+  }
+
+  void resume() {
+    if (_status.value != .paused) return;
+    _stopwatch.start();
+    _status.value = .running;
+    _startTicking();
+  }
+
+  void reset() {
+    _tickerTimer?.call();
+    _stopwatch.stop();
+    _stopwatch.reset();
+    _lastTenthSec = null;
+    _timeRemaining.value = timerLength;
+    _status.value = .idle;
+  }
+
+  void dispose() {
+    _tickerTimer?.cancel();
+    _stopwatch.stop();
+    _timeRemaining.dispose();
+    _status.dispose();
   }
 
   // --- Private functions --- //
