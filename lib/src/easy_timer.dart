@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:easy_timer/easy_timer.dart';
 import 'package:flutter/foundation.dart';
@@ -32,13 +34,45 @@ class EasyTimer {
 
   double get oneToZeroProgress {
     if (timerLength == .zero) return 0;
-    return _timeRemaining.value.inMilliseconds /
-        timerLength.inMilliseconds /
-        1000;
+    return _timeRemaining.value.inMilliseconds / timerLength.inMilliseconds;
   }
 
   double get zeroToOneProgress {
     if (timerLength == .zero) return 1;
     return 1 - oneToZeroProgress; // 3000 IQ
+  }
+
+  // --- Private functions --- //
+  final Stopwatch _stopwatch = clock.stopwatch();
+  Timer? _tickerTimer;
+  int? _lastTenthSec;
+
+  Duration _timeLeft() {
+    final left = timerLength - _stopwatch.elapsed;
+    return left.isNegative ? .zero : left;
+  }
+
+  void _startTicking() {
+    _tickerTimer?.cancel();
+
+    _tickerTimer = Timer.periodic(.new(milliseconds: 100), (_) => _tick());
+  }
+
+  void _tick() {
+    final left = _timeLeft(); // Yes, we're use this variable somewhere else in _tick();
+    _timeRemaining.value = left;
+    final tenths = (_timeRemaining.value.inMilliseconds / 100).round();
+
+    if (tenths != _lastTenthSec) {
+      _lastTenthSec = tenths;
+      timerAt?.call(timeRemaining.value);
+    }
+
+    if (left == .zero) {
+      _tickerTimer?.cancel();
+      _stopwatch.stop();
+      _status.value = .ended;
+      onEnd?.call();
+    }
   }
 }
