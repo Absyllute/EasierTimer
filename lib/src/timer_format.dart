@@ -22,7 +22,7 @@ class TimerFormat {
   final String separator;
 
   /// Hours minutes and seconds.
-  /// With padding, using the default separator
+  /// One without padding, using the default separator
   static const TimerFormat hmmss = TimerFormat(
     timerParts: [.unpaddedHours, .paddedMinutes, .paddedSeconds],
   );
