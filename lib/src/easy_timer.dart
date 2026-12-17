@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:easy_timer/easy_timer.dart';
+import 'package:easy_timer/src/timer_format.dart';
 import 'package:flutter/foundation.dart';
 
 /// idle = EasyTimer class is initialized, but not running
