@@ -16,20 +16,20 @@ enum TimerPart {
 }
 
 class TimerFormat {
-  new({required this.timerParts, this.separator = ':'});
+  const new({required this.timerParts, this.separator = ':'});
 
   final List<TimerPart> timerParts;
   final String separator;
 
   /// Hours minutes and seconds.
   /// With padding, using the default separator
-  static final TimerFormat hmmss = TimerFormat(
+  static const TimerFormat hmmss = TimerFormat(
     timerParts: [.unpaddedHours, .paddedMinutes, .paddedSeconds],
   );
 
   /// Minutes and Seconds.
   /// With padding, using the default separator
-  static final TimerFormat mmss = TimerFormat(
+  static const TimerFormat mmss = TimerFormat(
     timerParts: [.paddedMinutes, .paddedSeconds],
   );
 
