@@ -4,7 +4,10 @@ import 'package:clock/clock.dart';
 import 'package:easy_timer/easy_timer.dart';
 import 'package:flutter/foundation.dart';
 
-// todo: explain idle
+/// idle = EasyTimer class is initialized, but not running
+/// running = A timer is actively running
+/// paused  = A timer is stopped partway. The timer's progress gets saved
+/// ended   = Timer started and finished. Start to finish.
 enum TimerStatus { idle, running, paused, ended }
 
 class EasyTimer {
@@ -17,26 +20,42 @@ class EasyTimer {
   }) : _timeRemaining = ValueNotifier(timerLength);
 
   final Duration timerLength;
+
+  /// Runs when the timer first starts
+  /// ignores timer resumes.
   final VoidCallback? onStart;
+
+  /// Runs whe the timer ends.
+  /// start to finish
   final VoidCallback? onEnd;
 
+  /// Read the [TimerFormat] docs for more info
   final TimerFormat format;
 
+  /// Rechecks every 0.1s with the time left: 10.0s, 9.9s...
+  /// Example: if (time == Duration(seconds: 10)) {showWarning();}
   final void Function(Duration time)? timerAt;
 
   final ValueNotifier<Duration> _timeRemaining;
   final ValueNotifier<TimerStatus> _status = ValueNotifier(.idle);
 
+  // --- public functions --- //
   ValueListenable<Duration> get timeRemaining => _timeRemaining;
   ValueListenable<TimerStatus> get timerStatus => _status;
 
+  /// Shows the timer's progress as a formattable string
+  /// Check out [TimerFormat] for info on how to format [text]
   String get text => format.toText(_timeRemaining.value);
 
+  /// For animations that require a progress variable.
+  /// Goes from 1.0 down to 0.0
   double get oneToZeroProgress {
     if (timerLength == .zero) return 0;
     return _timeRemaining.value.inMilliseconds / timerLength.inMilliseconds;
   }
 
+  /// For animations that require a progress variable.
+  /// Goes from 0.0 up to 1.0
   double get zeroToOneProgress {
     if (timerLength == .zero) return 1;
     return 1 - oneToZeroProgress; // 3000 IQ
