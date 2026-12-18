@@ -8,24 +8,17 @@ class TimerPage extends StatefulWidget {
   State<TimerPage> createState() => _TimerPageState();
 }
 
-class _TimerPageState extends State<TimerPage> {
+class _TimerPageState extends State<TimerPage>
+    with SingleTickerProviderStateMixin {
   bool _showWarning = false;
   String _message = 'Press start';
 
   late final EasyTimer _timer = EasyTimer(
-    timerLength: const Duration(minutes: 1, seconds: 30),
+    timerLength: const Duration(seconds: 15),
     format: TimerFormat.mmss,
     onStart: () => setState(() => _message = 'Focus time!'),
     onEnd: () => setState(() => _message = 'Done!'),
-
-    timerAt: (time) {
-      if (time == const Duration(seconds: 5)) {
-        setState(() {
-          _showWarning = true;
-          _message = 'Only 5 seconds left!';
-        });
-      }
-    },
+    vsync: this,
   );
 
   void _reset() {
@@ -40,6 +33,18 @@ class _TimerPageState extends State<TimerPage> {
   void dispose() {
     _timer.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    _timer.at(.new(seconds: 5), () {
+      setState(() {
+        _showWarning = true;
+        _message = 'Only 5 seconds left!';
+      });
+    });
   }
 
   @override
@@ -60,9 +65,8 @@ class _TimerPageState extends State<TimerPage> {
                     children: [
                       Text(
                         _timer.text,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.displayLarge?.copyWith(color: color),
+                        style: Theme.of(context).textTheme.displayLarge
+                            ?.copyWith(color: color),
                       ),
                       const SizedBox(height: 16),
                       SizedBox(
