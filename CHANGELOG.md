@@ -1,3 +1,11 @@
+## 0.2.0
+
+- Update Timer's ticks to run once per frame (based on the devices refresh rate) rather than every
+  0.1s. This smoothens out animations, specifically `zeroToOneProgress();` and
+  `oneToZeroProgress();`
+- Replaced `timerAt:` callback with `.at()`, which works more reliably since timestamps cant
+  accidentally get skipped due to lag-spikes or dropped frames. Check `README.md` for more info.
+
 ## 0.1.1
 
 - Fixed timer's second calculations not properly dividing between hours and minutes. (1 minute
