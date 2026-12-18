@@ -1,3 +1,14 @@
-## 0.0.1
+## 0.1.0
 
-* TODO: Describe initial release.
+Initial release!!
+
+- `EasyTimer`, a pausable countdown timer with `start()`, `pause()`, `resume()`, `reset()` and `dispose()`.
+- Time is counted with a `Stopwatch`, so paused time is never counted and time never jumps on resume.
+- `timeRemaining` and `timerStatus` as `ValueListenable`s.
+- `TimerStatus` with `idle`, `running`, `paused` and `ended`.
+- `onStart` and `onEnd` callbacks.
+- `timerAt` callback, called every 0.1 seconds with the time left rounded to the nearest 0.1 second.
+- `TimerFormat` and `TimerPart` for formatting the time as text, with the `hmmss` and `mmss` presets.
+- `text` getter that shows the time left using the timer's `format`.
+- `oneToZeroProgress` and `zeroToOneProgress` for progress bars and animations.
+- Requires Dart 3.10 or newer.
