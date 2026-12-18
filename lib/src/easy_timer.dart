@@ -10,12 +10,19 @@ import 'package:flutter/foundation.dart';
 /// ended   = Timer started and finished. Start to finish.
 enum TimerStatus { idle, running, paused, ended }
 
+class _Marker {
+  final Duration at;
+  final VoidCallback callback;
+  bool fired = false;
+
+  _Marker({required this.at, required this.callback});
+}
+
 class EasyTimer {
   EasyTimer({
     required this.timerLength,
     this.onStart,
     this.onEnd,
-    this.timerAt,
     this.format = .hmmss,
   }) : _timeRemaining = ValueNotifier(timerLength);
 
@@ -32,9 +39,15 @@ class EasyTimer {
   /// Read the [TimerFormat] docs for more info
   final TimerFormat format;
 
-  /// Rechecks every 0.1s with the time left: 10.0s, 9.9s...
-  /// Example: if (time == Duration(seconds: 10)) {showWarning();}
-  final void Function(Duration time)? timerAt;
+  final List<_Marker> _markers = [];
+
+  VoidCallback at(Duration time, VoidCallback callback) {
+    final marker = _Marker(at: time, callback: callback);
+    _markers.add(marker);
+
+    _markers.sort((a, b) => b.at.compareTo(a.at)); // Descending order.
+    return () => _markers.remove(marker);
+  }
 
   final ValueNotifier<Duration> _timeRemaining;
   final ValueNotifier<TimerStatus> _status = ValueNotifier(.idle);
@@ -91,9 +104,12 @@ class EasyTimer {
     _tickerTimer?.cancel();
     _stopwatch.stop();
     _stopwatch.reset();
-    _lastTenthSec = null;
     _timeRemaining.value = timerLength;
     _status.value = .idle;
+
+    for (final marker in _markers) {
+      marker.fired = false;
+    }
   }
 
   void dispose() {
@@ -106,11 +122,24 @@ class EasyTimer {
   // --- Private functions --- //
   final Stopwatch _stopwatch = clock.stopwatch();
   Timer? _tickerTimer;
-  int? _lastTenthSec;
 
   Duration _timeLeft() {
     final left = timerLength - _stopwatch.elapsed;
     return left.isNegative ? .zero : left;
+  }
+
+  void _fireMarkers(Duration timeLeft) {
+    List<_Marker>? markersDueToRun;
+
+    for (final marker in _markers) {
+      if (timeLeft > marker.at) break;
+      if (marker.fired) continue; // "skip" this marker if it's already fired.
+
+      marker.fired = true;
+      (markersDueToRun ??= []).add(marker);
+    }
+
+    markersDueToRun?.forEach((element) => element.callback());
   }
 
   void _startTicking() {
@@ -122,12 +151,7 @@ class EasyTimer {
   void _tick() {
     final left = _timeLeft(); // Yes, we're use this variable somewhere else in _tick();
     _timeRemaining.value = left;
-    final tenths = (_timeRemaining.value.inMilliseconds / 100).round();
-
-    if (tenths != _lastTenthSec) {
-      _lastTenthSec = tenths;
-      timerAt?.call(timeRemaining.value);
-    }
+    _fireMarkers(left);
 
     if (left == .zero) {
       _tickerTimer?.cancel();
