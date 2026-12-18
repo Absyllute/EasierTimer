@@ -24,15 +24,13 @@ Add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  easy_timer:
-    git:
-      url: https://github.com/Absyllute/easy_timer
+  easier_timer: ^0.1.0
 ```
 
 Then import it:
 
 ```dart
-import 'package:easy_timer/easy_timer.dart';
+import 'package:easier_timer/easier_timer.dart';
 ```
 
 ## Quick start
@@ -303,4 +301,13 @@ A timer with a length of zero counts as finished: `oneToZeroProgress` is `0` and
 | `zeroToOneProgress` | `double`                       |
 
 **Methods:** `start()`, `pause()`, `resume()`, `reset()`, `dispose()`
+
+## Additional information
+---
+
+- **Issues and feature requests:** open an issue on
+  the [repo](https://github.com/Absyllute/EasierTimer).
+- **Contributing:** pull requests are welcome. Please run `dart format .`, `flutter analyze`, and
+  `flutter test` before submitting.
+- **Licence:** see [LICENCE](LICENSE).
  
