@@ -13,7 +13,7 @@ class _TimerPageState extends State<TimerPage> {
   String _message = 'Press start';
 
   late final EasyTimer _timer = EasyTimer(
-    timerLength: const Duration(seconds: 15),
+    timerLength: const Duration(minutes: 1, seconds: 30),
     format: TimerFormat.mmss,
     onStart: () => setState(() => _message = 'Focus time!'),
     onEnd: () => setState(() => _message = 'Done!'),
