@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:easy_timer/src/timer_format.dart';
+import 'package:easier_timer/src/timer_format.dart';
 import 'package:flutter/foundation.dart';
 
 /// idle = EasyTimer class is initialized, but not running
@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 enum TimerStatus { idle, running, paused, ended }
 
 class EasyTimer {
-  new({
+  EasyTimer({
     required this.timerLength,
     this.onStart,
     this.onEnd,

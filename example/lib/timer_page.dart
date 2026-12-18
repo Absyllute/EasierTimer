@@ -1,4 +1,4 @@
-import 'package:easy_timer/easy_timer.dart';
+import 'package:easier_timer/easier_timer.dart';
 import 'package:material_ui/material_ui.dart';
 
 class TimerPage extends StatefulWidget {

@@ -1,10 +1,10 @@
-name: easy_timer
+name: easier_timer
 description: "A pausable countdown timer with easy 'on' checks and formatting"
 version: 0.1.0
-repository: https://github.com/Absyllute/EasyTimer
+repository: https://github.com/Absyllute/EasierTimer
 
 environment:
-  sdk: ^3.15.0-183.0.dev
+  sdk: ^3.10.0
   flutter: ">=1.17.0"
 
 dependencies:

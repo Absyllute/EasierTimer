@@ -16,7 +16,7 @@ enum TimerPart {
 }
 
 class TimerFormat {
-  const new({required this.timerParts, this.separator = ':'});
+  const TimerFormat({required this.timerParts, this.separator = ':'});
 
   final List<TimerPart> timerParts;
   final String separator;
