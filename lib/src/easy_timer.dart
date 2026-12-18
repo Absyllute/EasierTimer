@@ -1,8 +1,7 @@
-import 'dart:async';
-
 import 'package:clock/clock.dart';
 import 'package:easier_timer/src/timer_format.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 /// idle = EasyTimer class is initialized, but not running
 /// running = A timer is actively running
@@ -21,10 +20,17 @@ class _Marker {
 class EasyTimer {
   EasyTimer({
     required this.timerLength,
+    required this.vsync,
     this.onStart,
     this.onEnd,
     this.format = .hmmss,
   }) : _timeRemaining = ValueNotifier(timerLength);
+
+  /// Required in order to update animations every frame based on
+  /// the device's refresh rate (60, 90, 120 times per second)
+  final TickerProvider vsync;
+
+  late final Ticker _ticker = vsync.createTicker((_) => _tick());
 
   final Duration timerLength;
 
@@ -88,20 +94,21 @@ class EasyTimer {
   void pause() {
     if (_status.value != .running) return;
     _stopwatch.stop();
-    _tickerTimer?.cancel();
+    _stopTicking();
     _timeRemaining.value = _timeLeft();
     _status.value = .paused;
   }
 
   void resume() {
     if (_status.value != .paused) return;
+    _startTicking();
     _stopwatch.start();
     _status.value = .running;
     _startTicking();
   }
 
   void reset() {
-    _tickerTimer?.cancel();
+    _stopTicking();
     _stopwatch.stop();
     _stopwatch.reset();
     _timeRemaining.value = timerLength;
@@ -112,8 +119,10 @@ class EasyTimer {
     }
   }
 
+  /// Remember to run before super.dispose()!!!!
   void dispose() {
-    _tickerTimer?.cancel();
+    _stopTicking();
+    _ticker.dispose();
     _stopwatch.stop();
     _timeRemaining.dispose();
     _status.dispose();
@@ -121,7 +130,6 @@ class EasyTimer {
 
   // --- Private functions --- //
   final Stopwatch _stopwatch = clock.stopwatch();
-  Timer? _tickerTimer;
 
   Duration _timeLeft() {
     final left = timerLength - _stopwatch.elapsed;
@@ -143,9 +151,11 @@ class EasyTimer {
   }
 
   void _startTicking() {
-    _tickerTimer?.cancel();
+    if (!_ticker.isActive) _ticker.start();
+  }
 
-    _tickerTimer = Timer.periodic(.new(milliseconds: 100), (_) => _tick());
+  void _stopTicking() {
+    if (_ticker.isActive) _ticker.stop();
   }
 
   void _tick() {
@@ -154,7 +164,7 @@ class EasyTimer {
     _fireMarkers(left);
 
     if (left == .zero) {
-      _tickerTimer?.cancel();
+      _stopTicking();
       _stopwatch.stop();
       _status.value = .ended;
       onEnd?.call();
