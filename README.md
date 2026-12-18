@@ -1,17 +1,17 @@
-# easy_timer
+# EasyTimer
 
 A pausable countdown timer for Flutter.
 
-It only counts time while it is running. If you pause it for an hour, it resumes with exactly the same time left. No jumps, no skipped time.
+Time comes from a `Stopwatch`, not `DateTime.now()`. If you pause it for an hour,
+it resumes **exactly** where it left off. Without skips!!!!
 
 ## Features
 
 - `start()`, `pause()`, `resume()`, `reset()`, `dispose()`
-- Time comes from a `Stopwatch`, not `DateTime.now()`, so pausing can never make time jump
 - `timeRemaining` and `timerStatus` are `ValueListenable`s, so your UI can rebuild without much code
 - `onStart` and `onEnd` callbacks
-- `timerAt` callback that gives you the time left every 0.1 seconds
-- Text formatting with simple building blocks (no format strings)
+- `timerAt` callback that gives you the time left every 0.1 seconds. Allowing you to execute code when a timer reaches a certain point
+- Text formatting with simple enums (no format strings)
 - Two progress values for animations: 1 to 0, and 0 to 1
 
 ## Requirements
@@ -26,7 +26,7 @@ Add it to your `pubspec.yaml`:
 dependencies:
   easy_timer:
     git:
-      url: https://github.com/YOUR_NAME/easy_timer # change this
+      url: https://github.com/Absyllute/easy_timer
 ```
 
 Then import it:
@@ -58,11 +58,13 @@ timer.dispose(); // when you are done with it
 
 ## Showing the timer in your UI
 
-`timer.text` gives you the time left as a `String` (like `"24:59"`). It is a plain getter, so Flutter doesn't know when it changes. You need to tell your widget to rebuild whenever the time changes. There are two ways.
+`timer.text` gives you the time left as a `String` (like `"24:59"`) using the formatting you picked (or the default).
+It's just a plain getter, so Flutter doesn't know when it changes.
+You need to tell your widget to rebuild whenever the time changes. You can do it in different ways
 
 ### Option 1: `ListenableBuilder` (recommended)
 
-Only the `Text` rebuilds, so the rest of your screen is left alone.
+Only the `Text` rebuilds, so the rest of your screen is left alone. (optimised)
 
 ```dart
 class FocusScreen extends StatefulWidget {
@@ -86,7 +88,7 @@ class _FocusScreenState extends State<FocusScreen> {
  
   @override
   void dispose() {
-    timer.dispose(); // always dispose, or the timer keeps running
+    timer.dispose(); // always dispose, or the timer keeps running!!
     super.dispose();
   }
  
@@ -102,7 +104,7 @@ class _FocusScreenState extends State<FocusScreen> {
 
 ### Option 2: `setState`
 
-No builder, but the whole widget rebuilds 10 times a second. That's fine for a small screen.
+No builder widgets, but the whole widget has to rebuild 10 times a second. It's fine for testing, but it's not recommended.
 
 ```dart
 class FocusScreen extends StatefulWidget {
@@ -140,12 +142,12 @@ class _FocusScreenState extends State<FocusScreen> {
 
 ## Status
 
-`timerStatus` is a `ValueListenable<TimerStatus>`. It is always one of these:
+`timerStatus` is a `ValueListenable<TimerStatus>` datatype. Here are the different statuses a timer can be in:
 
 | Status    | Meaning                                                           |
 | --------- | ----------------------------------------------------------------- |
-| `idle`    | Created (or reset) but not started. Time left is the full length. |
-| `running` | Counting down.                                                    |
+| `idle`    | Timer's been initialized, but not used. Time left is still full.  |
+| `running` | Actively counting down.                                           |
 | `paused`  | Stopped partway. The time left is saved.                          |
 | `ended`   | Started and finished all the way to zero.                         |
 
@@ -174,7 +176,7 @@ Runs once when the time left reaches zero.
 
 Runs every 0.1 seconds with the time left, rounded to the nearest 0.1 second: `10.0s`, `9.9s`, `9.8s`...
 
-Use it to react when the timer reaches a certain value:
+In this example, when the timer reaches 5 seconds remaining, it shows a warning:
 
 ```dart
 timerAt: (time) {
@@ -183,11 +185,12 @@ timerAt: (time) {
   }
 },
 ```
-
+note:
 - Each value is sent once. Pausing and resuming on a value does not send it again.
 - `reset()` starts the count over, so your check works again on the next run.
-- If the phone is very busy and a tick comes in more than about 0.1 seconds late, a value can be skipped, and `==` would miss it. If you need a guarantee, use `<=` with your own flag:
+- If the device is very laggy and a tick comes in more than about 0.1 seconds late, a value can be skipped if a lag spike is timed unfortunately, and `==` would miss it. If you need a guarantee, use `<=` with your own flag:
 
+Failproof example of the warning screen:
 ```dart
 var warned = false;
  
@@ -201,7 +204,7 @@ timerAt: (time) {
 
 ## Formatting the text
 
-`timer.text` uses the `format` you give the timer. A `TimerFormat` is a list of `TimerPart`s:
+`timer.text` uses the `format` you give the timer. A `TimerFormat` is just a list of `TimerPart`s:
 
 ```dart
 final timer = EasyTimer(
@@ -213,6 +216,8 @@ final timer = EasyTimer(
 ```
 
 ### Parts
+
+Example with 3 hours, 5 minutes and 9 seconds left:
 
 | Part              | Example |
 | ----------------- | ------- |
@@ -258,7 +263,7 @@ const TimerFormat(
 
 ## Progress for animations
 
-Two getters give you a number from 0.0 to 1.0, for things like progress bars:
+Two getters give you a number from 0.0 to 1.0, for things like progress indicators:
 
 | Getter              | Start | End |
 | ------------------- | ----- | --- |
@@ -274,50 +279,6 @@ ListenableBuilder(
 ```
 
 A timer with a length of zero counts as finished: `oneToZeroProgress` is `0` and `zeroToOneProgress` is `1`.
-
-## How it works
-
-A `Stopwatch` counts up, but only while the timer is running. The time left is always `timerLength - stopwatch time`.
-
-`pause()` stops the stopwatch and `resume()` starts it again, so paused time is never counted.
-
-A `Timer` wakes up every 100 milliseconds and reads the stopwatch. It does not do any counting itself, so a late wake-up can never make the timer drift.
-
-## Testing
-
-Your tests don't have to wait in real time. The stopwatch comes from the [`clock`](https://pub.dev/packages/clock) package, so `fakeAsync` can fake it:
-
-```dart
-import 'package:fake_async/fake_async.dart';
-import 'package:flutter_test/flutter_test.dart';
- 
-test('paused time is not counted', () {
-  fakeAsync((async) {
-    // Create the timer INSIDE fakeAsync.
-    final t = EasyTimer(timerLength: const Duration(seconds: 10));
-    t.start();
- 
-    async.elapse(const Duration(seconds: 3));
-    t.pause();
- 
-    async.elapse(const Duration(hours: 1)); // ignored
-    expect(t.timeRemaining.value, const Duration(seconds: 7));
- 
-    t.resume();
-    async.elapse(const Duration(seconds: 7));
-    expect(t.timerStatus.value, TimerStatus.ended);
-  });
-});
-```
-
-Add these to your `dev_dependencies`:
-
-```yaml
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  fake_async: ^1.3.1
-```
 
 ## API summary
 
