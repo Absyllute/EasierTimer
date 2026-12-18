@@ -1,4 +1,4 @@
-# EasyTimer
+# EasierTimer
 
 A pausable countdown timer for Flutter.
 
