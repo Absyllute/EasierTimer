@@ -8,9 +8,10 @@ it resumes **exactly** where it left off. Without skips!!!!
 ## Features
 
 - `start()`, `pause()`, `resume()`, `reset()`, `dispose()`
+- Frame-synced: updates once per frame (vsync), so it matches your device's refresh rate (60, 90, 120Hz...)
 - `timeRemaining` and `timerStatus` are `ValueListenable`s, so your UI can rebuild without much code
 - `onStart` and `onEnd` callbacks
-- `timerAt` callback that gives you the time left every 0.1 seconds. Allowing you to execute code when a timer reaches a certain point
+- `at()` runs code when the timer passes a certain point, like "show a warning at 5 seconds left". It can't be missed, even if a frame is dropped
 - Text formatting with simple enums (no format strings)
 - Two progress values for animations: 1 to 0, and 0 to 1
 
@@ -24,7 +25,7 @@ Add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  easier_timer: ^0.1.1
+  easier_timer: ^0.2.0
 ```
 
 Then import it:
@@ -35,30 +36,51 @@ import 'package:easier_timer/easier_timer.dart';
 
 ## Quick start
 
+`EasyTimer` needs a `vsync` (a `TickerProvider`) so it can tick with the screen. The easiest way is to create it inside a `State` that uses `SingleTickerProviderStateMixin`, and pass `this`:
+
 ```dart
-final timer = EasyTimer(
-  timerLength: const Duration(minutes: 25),
-  onStart: () => print('Started!'),
-  onEnd: () => print('Done!'),
-  timerAt: (time) {
-    if (time == const Duration(minutes: 5)) {
-      showWarning();
-    }
-  },
-);
- 
+class _MyState extends State<MyWidget> with SingleTickerProviderStateMixin {
+  late final timer = EasyTimer(
+    timerLength: const Duration(minutes: 25),
+    vsync: this,
+    onStart: () => print('Started!'),
+    onEnd: () => print('Done!'),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    timer.at(const Duration(minutes: 5), () => showWarning());
+    timer.start();
+  }
+
+  @override
+  void dispose() {
+    timer.dispose(); // before super.dispose()
+    super.dispose();
+  }
+
+// ...
+}
+```
+
+Controls:
+
+```dart
 timer.start();
 timer.pause();
 timer.resume();
 timer.reset();
-timer.dispose(); // when you are done with it
+timer.dispose(); // when you're done with it
 ```
+
+If you create more than one `EasyTimer` in the same `State`, use `TickerProviderStateMixin` (no "Single") instead.
 
 ## Showing the timer in your UI
 
 `timer.text` gives you the time left as a `String` (like `"24:59"`) using the formatting you picked (or the default).
 It's just a plain getter, so Flutter doesn't know when it changes.
-You need to tell your widget to rebuild whenever the time changes. You can do it in different ways
+You need to tell your widget to rebuild whenever the time changes. You can do it in different ways.
 
 ### Option 1: `ListenableBuilder` (recommended)
 
@@ -67,29 +89,31 @@ Only the `Text` rebuilds, so the rest of your screen is left alone. (optimised)
 ```dart
 class FocusScreen extends StatefulWidget {
   const FocusScreen({super.key});
- 
+
   @override
   State<FocusScreen> createState() => _FocusScreenState();
 }
- 
-class _FocusScreenState extends State<FocusScreen> {
-  final timer = EasyTimer(
+
+class _FocusScreenState extends State<FocusScreen>
+    with SingleTickerProviderStateMixin {
+  late final timer = EasyTimer(
     timerLength: const Duration(minutes: 25),
+    vsync: this,
     format: TimerFormat.mmss,
   );
- 
+
   @override
   void initState() {
     super.initState();
     timer.start();
   }
- 
+
   @override
   void dispose() {
-    timer.dispose(); // always dispose, or the timer keeps running!!
+    timer.dispose();
     super.dispose();
   }
- 
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -102,35 +126,37 @@ class _FocusScreenState extends State<FocusScreen> {
 
 ### Option 2: `setState`
 
-No builder widgets, but the whole widget has to rebuild 10 times a second. It's fine for testing, but it's not recommended.
+No builder widgets, but the whole widget has to rebuild every frame. It's fine for testing, but it's not recommended.
 
 ```dart
 class FocusScreen extends StatefulWidget {
   const FocusScreen({super.key});
- 
+
   @override
   State<FocusScreen> createState() => _FocusScreenState();
 }
- 
-class _FocusScreenState extends State<FocusScreen> {
-  final timer = EasyTimer(
+
+class _FocusScreenState extends State<FocusScreen>
+    with SingleTickerProviderStateMixin {
+  late final timer = EasyTimer(
     timerLength: const Duration(minutes: 25),
+    vsync: this,
     format: TimerFormat.mmss,
   );
- 
+
   @override
   void initState() {
     super.initState();
     timer.timeRemaining.addListener(() => setState(() {}));
     timer.start();
   }
- 
+
   @override
   void dispose() {
-    timer.dispose(); // always dispose, or the timer keeps running
+    timer.dispose();
     super.dispose();
   }
- 
+
   @override
   Widget build(BuildContext context) {
     return Text(timer.text);
@@ -170,34 +196,29 @@ Runs once when the timer starts. It does **not** run again on `resume()`.
 
 Runs once when the time left reaches zero.
 
-### `timerAt`
+### `at()`
 
-Runs every 0.1 seconds with the time left, rounded to the nearest 0.1 second: `10.0s`, `9.9s`, `9.8s`...
-
-In this example, when the timer reaches 5 seconds remaining, it shows a warning:
+Runs a function once, the first time the time left is **at or below** a point you choose.
 
 ```dart
-timerAt: (time) {
-  if (time == const Duration(seconds: 5)) {
-    swapToWarningUI();
-  }
-},
+timer.at(const Duration(seconds: 5), () {
+  swapToWarningUI();
+});
 ```
-note:
-- Each value is sent once. Pausing and resuming on a value does not send it again.
-- `reset()` starts the count over, so your check works again on the next run.
-- If the device is very laggy and a tick comes in more than about 0.1 seconds late, a value can be skipped if a lag spike is timed unfortunately, and `==` would miss it. If you need a guarantee, use `<=` with your own flag:
 
-Failproof example of the warning screen:
+You can add as many as you like:
+
 ```dart
-var warned = false;
- 
-timerAt: (time) {
-  if (!warned && time <= const Duration(seconds: 5)) {
-    warned = true;
-    swapToWarningUI();
-  }
-},
+timer.at(const Duration(seconds: 10), () => showHint());
+timer.at(const Duration(seconds: 5), () => showWarning());
+```
+
+`at()` returns a function that removes the marker, in case you change your mind:
+
+```dart
+final cancel = timer.at(const Duration(seconds: 5), () => swapToWarningUI());
+
+cancel(); // it won't fire anymore
 ```
 
 ## Formatting the text
@@ -207,6 +228,7 @@ timerAt: (time) {
 ```dart
 final timer = EasyTimer(
   timerLength: const Duration(hours: 1),
+  vsync: this,
   format: const TimerFormat(
     timerParts: [.paddedMinutes, .paddedSeconds],
   ),
@@ -261,7 +283,7 @@ const TimerFormat(
 
 ## Progress for animations
 
-Two getters give you a number from 0.0 to 1.0, for things like progress indicators:
+Two getters give you a number from 0.0 to 1.0, for things like progress indicators. Because the timer is frame-synced, they update every frame, so animations stay smooth at any refresh rate.
 
 | Getter              | Start | End |
 | ------------------- | ----- | --- |
@@ -282,13 +304,13 @@ A timer with a length of zero counts as finished: `oneToZeroProgress` is `0` and
 
 **Constructor**
 
-| Parameter     | Required | Description                                        |
-| ------------- | -------- | -------------------------------------------------- |
-| `timerLength` | yes      | How long the countdown is.                         |
-| `onStart`     | no       | Runs once when the timer starts.                   |
-| `onEnd`       | no       | Runs once when the timer ends.                     |
-| `timerAt`     | no       | Runs every 0.1s with the time left.                |
-| `format`      | no       | How `text` looks. Defaults to `TimerFormat.hmmss`. |
+| Parameter     | Required | Description                                                            |
+|---------------|----------|------------------------------------------------------------------------|
+| `timerLength` | yes      | How long the countdown is.                                             |
+| `vsync`       | yes      | A `TickerProvider`, usually `this` from a `State` with a ticker mixin. |
+| `onStart`     | no       | Runs once when the timer starts.                                       |
+| `onEnd`       | no       | Runs once when the timer ends.                                         |
+| `format`      | no       | How `text` looks. Defaults to `TimerFormat.hmmss`.                     |
 
 **Getters**
 
@@ -300,8 +322,16 @@ A timer with a length of zero counts as finished: `oneToZeroProgress` is `0` and
 | `oneToZeroProgress` | `double`                       |
 | `zeroToOneProgress` | `double`                       |
 
-**Methods:** `start()`, `pause()`, `resume()`, `reset()`, `dispose()`
+**Methods**
 
+| Method                       | Description                                                                                       |
+|------------------------------|---------------------------------------------------------------------------------------------------|
+| `start()`                    | Starts the timer. Only works from `idle`.                                                         |
+| `pause()`                    | Pauses the timer. Only works from `running`.                                                      |
+| `resume()`                   | Continues a paused timer. Only works from `paused`.                                               |
+| `reset()`                    | Back to `idle` with full time. Re-arms every `at()` marker.                                       |
+| `at(Duration, VoidCallback)` | Runs the callback once when the time left reaches that point. Returns a function that removes it. |
+| `dispose()`                  | Cleans everything up. Call it in your `State`'s `dispose()`.                                      |
 ## Additional information
 ---
 
@@ -310,4 +340,3 @@ A timer with a length of zero counts as finished: `oneToZeroProgress` is `0` and
 - **Contributing:** pull requests are welcome. Please run `dart format .`, `flutter analyze`, and
   `flutter test` before submitting.
 - **Licence:** see [LICENCE](LICENSE).
- 
