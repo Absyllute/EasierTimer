@@ -1,7 +1,7 @@
 name: easy_timer
 description: "A pausable countdown timer with easy 'on' checks and formatting"
 version: 0.1.0
-homepage:
+repository: https://github.com/Absyllute/EasyTimer
 
 environment:
   sdk: ^3.15.0-183.0.dev
