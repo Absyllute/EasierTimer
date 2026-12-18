@@ -32,6 +32,7 @@ class EasyTimer {
 
   late final Ticker _ticker = vsync.createTicker((_) => _tick());
 
+  /// Defines how long the timer is
   final Duration timerLength;
 
   /// Runs when the timer first starts
