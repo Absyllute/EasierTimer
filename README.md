@@ -24,7 +24,7 @@ Add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  easier_timer: ^0.1.0
+  easier_timer: ^0.1.1
 ```
 
 Then import it:
