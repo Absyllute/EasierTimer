@@ -8,6 +8,8 @@ it resumes **exactly** where it left off. Without skips!!!!
 ## Features
 
 - `start()`, `pause()`, `resume()`, `reset()`, `dispose()`
+- Start partway through with `start(startAt: ...)`, so progress animations can begin in the middle.
+  Useful for resuming a timer that was disposed of.
 - Frame-synced: updates once per frame (vsync), so it matches your device's refresh rate (60, 90, 120Hz...)
 - `timeRemaining` and `timerStatus` are `ValueListenable`s, so your UI can rebuild without much code
 - `onStart` and `onEnd` callbacks
@@ -185,6 +187,36 @@ Each method only works from the right status. Pressing a button at the wrong tim
 | `reset()`  | any status |
 
 `reset()` goes back to `idle` with the full time left, so you can `start()` again.
+
+## Starting partway through
+
+Pass `startAt` to `start()` to treat some of the time as already gone. `timerLength` stays the same, so the progress values start partway through too.
+
+```dart
+final timer = EasyTimer(
+  timerLength: const Duration(seconds: 10),
+  vsync: this,
+);
+
+timer.start(startAt: const Duration(seconds: 4));
+// Time left: 6 seconds
+// zeroToOneProgress: 0.4
+// oneToZeroProgress: 0.6
+```
+
+To start from a progress value, such as halfway:
+
+```dart
+timer.start(startAt: timer.timerLength * 0.5);
+```
+
+Things to note:
+
+- `startAt` is the time already elapsed, **not** the time left.
+- Values below zero are treated as zero. Values at or above `timerLength` end the timer straight away.
+- `at()` markers that are already behind the starting point are skipped. A marker exactly on the starting point runs immediately.
+- `onStart` still runs.
+- `reset()` goes back to the full time, so pass `from` again if you want the same starting point.
 
 ## Callbacks
 

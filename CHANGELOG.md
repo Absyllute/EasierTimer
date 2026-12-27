@@ -1,3 +1,8 @@
+## 0.2.1
+
+- Added startAt to `timer.start()` allow a timer to start partway through. This also affects
+  animations using `oneToZeroProgress()` and `zeroToOneProgress()`.
+
 ## 0.2.0
 
 - Update Timer's ticks to run once per frame (based on the devices refresh rate) rather than every
