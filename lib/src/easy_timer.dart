@@ -160,7 +160,9 @@ class EasyTimer {
   final Stopwatch _stopwatch = clock.stopwatch();
 
   Duration _timeLeft() {
-    final left = timerLength - _stopwatch.elapsed;
+    // I spent hours debugging the wrong codebase because i thought this one
+    // was perfect ~ Absyllute (v0.2.1 - v0.2.2)
+    final left = timerLength - _timerOffset - _stopwatch.elapsed;
     return left.isNegative ? .zero : left;
   }
 
