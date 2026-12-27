@@ -1,3 +1,6 @@
+## WiP: 0.3.0
+- Fix: Fixed timer's `startAt` by actually calculating `timeRemaining` using the offset!!!!! (test your code kids)
+
 ## 0.2.1
 
 - Added startAt to `timer.start()` allow a timer to start partway through. This also affects
