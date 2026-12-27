@@ -1,3 +1,6 @@
+// Human middleware refers to someone who's only job is to be a ctrl+c, ctrl+v bridge between
+// a codebase and a chatbot. Essentially, cognitive outsourcers. ~ Absyllute, December 2026
+
 import 'package:clock/clock.dart';
 import 'package:easier_timer/src/timer_format.dart';
 import 'package:flutter/foundation.dart';
@@ -31,6 +34,8 @@ class EasyTimer {
   final TickerProvider vsync;
 
   late final Ticker _ticker = vsync.createTicker((_) => _tick());
+
+  Duration _timerOffset = .zero;
 
   /// Defines how long the timer is
   final Duration timerLength;
@@ -81,15 +86,36 @@ class EasyTimer {
     return 1 - oneToZeroProgress; // 3000 IQ
   }
 
-  // --- Real sht --- //
-  void start() {
+  // --- Real stuff --- //
+  /// This method starts the timer
+  /// [startAt] defines at what point the timer should start at
+  /// This also changes [zeroToOneProgress] and [oneToZeroProgress] and
+  /// makes then start in the middle of an animations, rather than at the beginning
+  void start({Duration startAt = .zero}) {
     if (_status.value != .idle) return;
+
+    // Safety isn't for developers with an ounce of common sense.
+    // It's for all the human middleware that don't know how to code.
+    // :face_with_bags_under_eyes:
+    _timerOffset = startAt < .zero ? .zero : (startAt > timerLength ? timerLength : startAt);
+
+    final startingTimeLeft = timerLength - _timerOffset;
+
+    // Skips markers where their start time is behind the starting point
+    // Otherwise all of them would fire on the first tick...
+    for (final marker in _markers) {
+      marker.fired = marker.at > startingTimeLeft;
+    }
+
     _stopwatch.reset();
     _stopwatch.start();
+    _timeRemaining.value = startingTimeLeft;
     _status.value = .running;
     _startTicking();
     onStart?.call();
-    _tick(); // immediately tick. Matters if TimeLength is zero
+
+    // immediately tick. Matters if [timeLength] is zero (which it shouldn't be... But human middleware has to be accounted for)
+    _tick();
   }
 
   void pause() {
@@ -114,6 +140,7 @@ class EasyTimer {
     _stopwatch.reset();
     _timeRemaining.value = timerLength;
     _status.value = .idle;
+    _timerOffset = .zero;
 
     for (final marker in _markers) {
       marker.fired = false;
